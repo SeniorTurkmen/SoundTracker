@@ -1,0 +1,97 @@
+name: SoundTracker
+options:
+  bundleIdPrefix: com.soundtracker
+  deploymentTarget:
+    macOS: "15.0"
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+packages:
+  SoundKit:
+    path: Packages/SoundKit
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+
+targets:
+  SoundTrackerMac:
+    type: application
+    platform: macOS
+    sources:
+      - Apps/SoundTrackerMac
+    dependencies:
+      - package: SoundKit
+        product: SoundCore
+      - package: SoundKit
+        product: SoundEngineMac
+      - package: SoundKit
+        product: SoundUI
+      - package: SoundKit
+        product: SoundRemote
+    info:
+      path: Apps/SoundTrackerMac/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: SoundTracker
+        LSUIElement: true # menu bar only, no Dock icon
+        LSApplicationCategoryType: public.app-category.utilities
+        NSAudioCaptureUsageDescription: "SoundTracker, uygulamaların sesini ayrı ayrı ayarlayabilmek ve farklı çıkış cihazlarına yönlendirebilmek için sistem sesine erişir. Ses kaydedilmez."
+        NSHumanReadableCopyright: ""
+        NSLocalNetworkUsageDescription: "SoundTracker, iPhone ve iPad'inden bu Mac'in sesini kontrol edebilmen için yerel ağı kullanır."
+        NSBonjourServices: [_soundtracker._tcp]
+    entitlements:
+      path: Apps/SoundTrackerMac/Resources/SoundTrackerMac.entitlements
+      properties: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.soundtracker.mac
+        PRODUCT_NAME: SoundTracker
+        ENABLE_HARDENED_RUNTIME: YES
+        # Local development: ad-hoc signing. For release, set DEVELOPMENT_TEAM and
+        # CODE_SIGN_IDENTITY = "Developer ID Application", then notarize.
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_APP_SANDBOX: NO
+        GENERATE_INFOPLIST_FILE: NO
+
+  SoundTrackerMobile:
+    type: application
+    platform: iOS
+    sources:
+      - Apps/SoundTrackerMobile
+    dependencies:
+      - package: SoundKit
+        product: SoundCore
+      - package: SoundKit
+        product: SoundRemote
+      - package: SoundKit
+        product: SoundUI
+    info:
+      path: Apps/SoundTrackerMobile/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: SoundTracker
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: "SoundTracker, ağdaki Mac'ini bulup sesini kontrol edebilmek için yerel ağı kullanır."
+        NSBonjourServices: [_soundtracker._tcp]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.soundtracker.mobile
+        PRODUCT_NAME: SoundTracker
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # Set your team to run on a real device.
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        GENERATE_INFOPLIST_FILE: NO
