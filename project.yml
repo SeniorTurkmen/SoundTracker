@@ -35,6 +35,8 @@ targets:
       path: Apps/SoundTrackerMac/Resources/Info.plist
       properties:
         CFBundleDisplayName: SoundTracker
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSUIElement: true # menu bar only, no Dock icon
         LSApplicationCategoryType: public.app-category.utilities
         NSAudioCaptureUsageDescription: "SoundTracker, uygulamaların sesini ayrı ayrı ayarlayabilmek ve farklı çıkış cihazlarına yönlendirebilmek için sistem sesine erişir. Ses kaydedilmez."
@@ -72,6 +74,8 @@ targets:
       path: Apps/SoundTrackerMobile/Resources/Info.plist
       properties:
         CFBundleDisplayName: SoundTracker
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
