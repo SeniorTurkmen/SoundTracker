@@ -20,6 +20,19 @@ A macOS menu bar app that controls the volume of each app separately and routes 
 </p>
 <p align="center"><sub>Mac menu bar app (left) and iPhone remote (right). Screenshots use sample data.</sub></p>
 
+## Install
+
+Download the latest `SoundTracker-<version>.dmg` from [Releases](https://github.com/SeniorTurkmen/SoundTracker/releases), open it and drag **SoundTracker** to **Applications**. It needs macOS 15 or later and runs on Apple silicon and Intel Macs.
+
+> [!IMPORTANT]
+> Release builds are not notarized yet, so macOS blocks the first launch. Try to open the app once, then click **Open Anyway** in **System Settings → Privacy & Security**. Or run:
+>
+> ```sh
+> xattr -dr com.apple.quarantine /Applications/SoundTracker.app
+> ```
+
+The iPhone / iPad app is not distributed yet; build it from source as described below.
+
 ## Requirements
 
 - macOS 15 or later
