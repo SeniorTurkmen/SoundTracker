@@ -6,6 +6,7 @@ A macOS menu bar app that controls the volume of each app separately and routes 
 - **Automatic detection:** apps that play audio or use the microphone appear in the list on their own. Helper processes are mapped to their parent app.
 - **Zero added latency:** apps left at default settings are not touched.
 - **Remote control:** a list view on iPhone, a mixer console on iPad. The connection stays on the local network and is encrypted.
+- **Browser tabs:** with the companion extension, tabs playing audio in Chrome, Comet and other Chromium browsers are listed under the browser, each with its own volume slider and mute button.
 
 <p align="center">
   <picture>
@@ -75,6 +76,29 @@ iOS does not allow access to other apps' audio, so the mobile app controls the M
 > [!WARNING]
 > A 6-digit code is fine for a local network, but someone who records the handshake could brute-force the code offline, and PSK mode has no forward secrecy. Keep remote control off on networks you don't trust, or regenerate the code regularly.
 
+## Browser tabs (Chrome, Comet and other Chromium browsers)
+
+macOS mixes all of a Chromium browser's audio in one helper process, so tabs can't be told apart at the Core Audio level. A small extension reports audible tabs to SoundTracker instead:
+
+1. Launch SoundTracker once. It registers its native messaging host with every installed Chromium browser (Chrome, Chrome Beta/Canary, Chromium, Comet, Edge, Brave, Vivaldi, Arc, Opera) and copies the extension to `~/Library/Application Support/SoundTracker/Browser Extension`.
+2. Click the puzzle piece icon in the SoundTracker menu to reveal that folder.
+3. In the browser, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the folder. Restart the browser if it was already running when SoundTracker registered the host.
+
+Tabs that play audio then appear under the browser's row, on the Mac and on the iPhone / iPad remote, each with a volume slider and a mute button. A tab you muted or turned down stays in the list so you can change it back. Each browser profile needs the extension loaded separately.
+
+```
+extension ──native messaging──► SoundTrackerTabsHost ──Unix socket──► SoundTracker
+```
+
+Tab volume is applied inside the page by the extension's content script. It scales `<audio>` / `<video>` elements and Web Audio output:
+
+- The range is 0–100%; a tab can't be made louder than the page itself plays.
+- The tab's volume multiplies with the browser row's volume.
+- The setting lasts until the tab is closed.
+- The extension needs access to all sites for this. Tabs that were open before the extension was loaded get the script on their first volume change.
+
+Per-tab output routing is not supported; the browser's own row still picks the output device for all its tabs.
+
 ## Testing
 
 ```sh
@@ -90,11 +114,13 @@ App code lives under `Apps/`; shared logic lives in the `Packages/SoundKit` Swif
 | Module | Platform | Responsibility |
 |---|---|---|
 | `SoundCore` | All | Models, the `AudioEngine` protocol, `SoundStore` (UI state), settings persistence, `MockAudioEngine` |
-| `SoundEngineMac` | macOS | Core Audio: device list and volume, process → app mapping, process taps and private aggregate devices |
+| `SoundEngineMac` | macOS | Core Audio: device list and volume, process → app mapping, process taps and private aggregate devices; `BrowserTabBridge` and `NativeHostInstaller` for browser tabs |
 | `SoundUI` | All | Shared SwiftUI components (`VolumeControl`, `DeviceRow`, `AppRowView`, `RouteMenu`, `ChannelStrip`) |
 | `SoundRemote` | All | Remote control protocol: `RemoteServer` on the Mac; `RemoteBrowser`, `RemoteAudioEngine` and `RemoteSettingsRepository` on iOS |
 | `Apps/SoundTrackerMac` | macOS | `MenuBarExtra` (`LSUIElement`, no Dock icon) and the remote control switch |
 | `Apps/SoundTrackerMobile` | iOS / iPadOS 18+ | Remote control UI |
+| `Apps/SoundTrackerTabsHost` | macOS | Native messaging host, embedded in the app; relays between the browser extension and the app |
+| `Extensions/Chromium` | Chromium browsers | MV3 extension that reports audible tabs and applies mute and volume commands |
 
 ### Per-app audio flow
 
@@ -128,6 +154,9 @@ The app uses two private SPIs:
 ## Roadmap
 
 - [x] iOS / iPadOS remote control
+- [x] Browser tab list and mute (Chromium)
+- [x] Per-tab volume (Chromium)
+- [ ] Per-tab output device
 - [ ] Profiles
 - [ ] EQ
 - [ ] Level meters

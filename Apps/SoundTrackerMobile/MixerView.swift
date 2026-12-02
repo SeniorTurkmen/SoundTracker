@@ -103,6 +103,9 @@ struct MixerView: View {
                         icon: { appIcon(row.id) },
                         accessory: { RouteMenu(row: row, store: store).font(.caption2) }
                     )
+                    if !row.session.tabs.isEmpty {
+                        TabsPanel(row: row, store: store)
+                    }
                 }
             }
             .padding()
@@ -118,5 +121,45 @@ struct MixerView: View {
         } else {
             Image(systemName: "app.fill").resizable().foregroundStyle(.secondary)
         }
+    }
+}
+
+/// The iPad console's panel of browser tabs next to a browser's channel strip. With more
+/// than one tab it can be folded down to a narrow column.
+private struct TabsPanel: View {
+    let row: SoundStore.AppRow
+    let store: SoundStore
+    @AppStorage private var isExpanded: Bool
+
+    init(row: SoundStore.AppRow, store: SoundStore) {
+        self.row = row
+        self.store = store
+        _isExpanded = AppStorage(wrappedValue: false, SourcesDisclosure.storageKey(row.session.bundleID))
+    }
+
+    private var isCollapsible: Bool { row.session.tabs.count > 1 }
+    private var showsTabs: Bool { !isCollapsible || isExpanded }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isCollapsible {
+                SourcesDisclosure(count: row.session.tabs.count, isExpanded: $isExpanded)
+            } else {
+                Text("Sekmeler").font(.caption.bold()).foregroundStyle(.secondary)
+            }
+            if showsTabs {
+                BrowserTabList(
+                    tabs: row.session.tabs,
+                    onMute: { store.setMuted($1, forTab: $0.id, inApp: row.id) },
+                    onVolume: { store.setVolume($1, forTab: $0.id, inApp: row.id) }
+                )
+                .transition(.opacity)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .frame(width: showsTabs ? 200 : nil)
+        .frame(maxHeight: .infinity)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
     }
 }

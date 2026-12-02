@@ -117,6 +117,10 @@ public final class RemoteServer {
             store.makeDefault(uid)
         case .setAppSettings(let bundleID, let settings):
             store.setSettings(settings, for: bundleID)
+        case .setTabMuted(let bundleID, let tabID, let muted):
+            store.setMuted(muted, forTab: tabID, inApp: bundleID)
+        case .setTabVolume(let bundleID, let tabID, let volume):
+            store.setVolume(volume, forTab: tabID, inApp: bundleID)
         case .snapshot, .icon:
             break // server → client only
         }

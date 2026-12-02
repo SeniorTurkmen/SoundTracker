@@ -22,7 +22,17 @@ targets:
     platform: macOS
     sources:
       - Apps/SoundTrackerMac
+      # Unpacked browser extension; copied to Application Support on launch.
+      - path: Extensions/Chromium
+        type: folder
+        buildPhase: resources
     dependencies:
+      # Native messaging host for the browser extension, in Contents/MacOS.
+      - target: SoundTrackerTabsHost
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
       - package: SoundKit
         product: SoundCore
       - package: SoundKit
@@ -57,6 +67,20 @@ targets:
         CODE_SIGN_STYLE: Manual
         ENABLE_APP_SANDBOX: NO
         GENERATE_INFOPLIST_FILE: NO
+
+  SoundTrackerTabsHost:
+    type: tool
+    platform: macOS
+    sources:
+      - Apps/SoundTrackerTabsHost
+    settings:
+      base:
+        PRODUCT_NAME: SoundTrackerTabsHost
+        PRODUCT_BUNDLE_IDENTIFIER: com.soundtracker.tabs-host
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        SKIP_INSTALL: YES
 
   SoundTrackerMobile:
     type: application

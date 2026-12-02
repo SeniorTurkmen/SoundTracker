@@ -24,6 +24,35 @@ struct SoundStoreTests {
         #expect(store.apps.first(where: { $0.id == "us.zoom.xos" })?.settings.outputDeviceUID == "airpods")
     }
 
+    @Test func mutesBrowserTabs() {
+        let engine = MockAudioEngine()
+        let store = SoundStore(engine: engine, repository: InMemorySettingsRepository())
+        let chrome = { store.apps.first { $0.id == "com.google.Chrome" }?.session }
+        #expect(chrome()?.tabs.map(\.isMuted) == [false, true])
+
+        store.setMuted(true, forTab: "1-11", inApp: "com.google.Chrome")
+        store.setMuted(false, forTab: "1-12", inApp: "com.google.Chrome")
+
+        #expect(chrome()?.tabs.map(\.isMuted) == [true, false])
+        #expect(store.settings(for: "com.google.Chrome").isMuted == false) // app itself untouched
+    }
+
+    @Test func setsBrowserTabVolume() throws {
+        let engine = MockAudioEngine()
+        let store = SoundStore(engine: engine, repository: InMemorySettingsRepository())
+        let chrome = { store.apps.first { $0.id == "com.google.Chrome" }?.session }
+        #expect(chrome()?.tabs.map(\.volume) == [0.6, 1])
+
+        store.setVolume(0.25, forTab: "1-12", inApp: "com.google.Chrome")
+        store.setVolume(1.5, forTab: "1-11", inApp: "com.google.Chrome") // clamped
+
+        #expect(chrome()?.tabs.map(\.volume) == [1, 0.25])
+        #expect(store.settings(for: "com.google.Chrome").volume == 1) // app itself untouched
+
+        let old = #"{"id":"1-1","title":"T","host":"","isAudible":true,"isMuted":false}"#
+        #expect(try JSONDecoder().decode(BrowserTab.self, from: Data(old.utf8)).volume == 1)
+    }
+
     @Test func resetRemovesStoredSettings() {
         let repo = InMemorySettingsRepository()
         let store = SoundStore(engine: MockAudioEngine(), repository: repo)

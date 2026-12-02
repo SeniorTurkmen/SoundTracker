@@ -148,6 +148,12 @@ struct MenuContentView: View {
             .toggleStyle(.checkbox)
             .font(.callout)
             Spacer()
+            Button { BrowserExtension.revealInFinder() } label: {
+                Image(systemName: "puzzlepiece.extension")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Tarayıcı sekmelerini kontrol etmek için eklenti klasörünü göster (Chrome, Comet ve diğer Chromium tarayıcılar)")
             Button("Çık") {
                 store.stop()
                 NSApp.terminate(nil)

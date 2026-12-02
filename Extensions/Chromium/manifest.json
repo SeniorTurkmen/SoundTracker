@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "SoundTracker Tabs",
+  "version": "0.2.0",
+  "description": "Lets the SoundTracker menu bar app list, mute and set the volume of browser tabs that play audio.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkNpFBu+cwkdnZ3M5jCHhz7CAsa7UStOkqoBKZG80bMLQNrcQGNKEeWYZ7g35xPyVJzjfNVJzDQn6yB1o2VFq6PqPhTJj0vwcUfK5STPjf0SlzDlubHFYTdCzfD9alOORmvfNmbdQoPXKV6zYhSQvzg4NiWAKzBR/G356ldRrDbBg/G2CPRklVXzxwjszjAzrYc0KnBsjRRZoSojQS0H6lwFuIrDAsEMX2sSmgmP07fFnM09zKyN0GkWQPHfVK0T1n2HuVZpfUgb4wdSf22wRJWu8mTOIXXoE1Y3iXjfloYuieI5sFrB2SKDPTqS4hy4kGc7nKnWsYabBUB1QA6F/CQIDAQAB",
+  "minimum_chrome_version": "116",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "tabs",
+    "nativeMessaging",
+    "alarms",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "js": [
+        "volume-main.js"
+      ],
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "js": [
+        "volume-bridge.js"
+      ]
+    }
+  ]
+}

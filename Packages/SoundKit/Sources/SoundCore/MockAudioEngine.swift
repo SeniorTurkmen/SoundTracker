@@ -38,6 +38,18 @@ public final class MockAudioEngine: AudioEngine {
         applied[bundleID] = settings
     }
 
+    public func setMuted(_ muted: Bool, forTab tabID: String, inApp bundleID: String) {
+        guard let s = sessions.firstIndex(where: { $0.bundleID == bundleID }),
+              let t = sessions[s].tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        sessions[s].tabs[t].isMuted = muted
+    }
+
+    public func setVolume(_ volume: Float, forTab tabID: String, inApp bundleID: String) {
+        guard let s = sessions.firstIndex(where: { $0.bundleID == bundleID }),
+              let t = sessions[s].tabs.firstIndex(where: { $0.id == tabID }) else { return }
+        sessions[s].tabs[t].volume = volume
+    }
+
     private func mutateDevice(_ uid: String, _ body: (inout AudioDevice) -> Void) {
         guard let i = devices.firstIndex(where: { $0.uid == uid }) else { return }
         body(&devices[i])
@@ -52,6 +64,10 @@ public final class MockAudioEngine: AudioEngine {
     public static let sampleSessions: [AppAudioSession] = [
         AppAudioSession(bundleID: "com.spotify.client", name: "Spotify", processIDs: [101], isPlaying: true),
         AppAudioSession(bundleID: "us.zoom.xos", name: "zoom.us", processIDs: [202], isPlaying: true),
-        AppAudioSession(bundleID: "com.apple.Safari", name: "Safari", processIDs: [303], isPlaying: false),
+        AppAudioSession(bundleID: "com.google.Chrome", name: "Google Chrome", processIDs: [303], isPlaying: true, tabs: [
+            BrowserTab(id: "1-11", title: "Lo-fi beats to relax to", host: "youtube.com", isAudible: true, volume: 0.6),
+            BrowserTab(id: "1-12", title: "Weekly sync", host: "meet.google.com", isAudible: true, isMuted: true),
+        ]),
+        AppAudioSession(bundleID: "com.apple.Safari", name: "Safari", processIDs: [404], isPlaying: false),
     ]
 }

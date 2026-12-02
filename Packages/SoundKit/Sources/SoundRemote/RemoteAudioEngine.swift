@@ -47,6 +47,8 @@ public final class RemoteAudioEngine: AudioEngine {
     @ObservationIgnored private var target: Target?
     /// Local device edits win over snapshots for a short while (see `RemoteSettingsRepository`).
     @ObservationIgnored private var deviceEdits: [String: Date] = [:]
+    /// Same for tab volume sliders, keyed by tab ID.
+    @ObservationIgnored private var tabVolumeEdits: [String: (volume: Float, at: Date)] = [:]
 
     private struct Target {
         let endpoint: NWEndpoint
@@ -144,6 +146,25 @@ public final class RemoteAudioEngine: AudioEngine {
     /// Settings travel through `settingsRepository`, so nothing to do here.
     public func apply(_ settings: AppAudioSettings, toApp bundleID: String) {}
 
+    public func setMuted(_ muted: Bool, forTab tabID: String, inApp bundleID: String) {
+        if let s = sessions.firstIndex(where: { $0.bundleID == bundleID }),
+           let t = sessions[s].tabs.firstIndex(where: { $0.id == tabID }) {
+            sessions[s].tabs[t].isMuted = muted
+            onChange?()
+        }
+        send(.setTabMuted(bundleID: bundleID, tabID: tabID, muted: muted))
+    }
+
+    public func setVolume(_ volume: Float, forTab tabID: String, inApp bundleID: String) {
+        if let s = sessions.firstIndex(where: { $0.bundleID == bundleID }),
+           let t = sessions[s].tabs.firstIndex(where: { $0.id == tabID }) {
+            sessions[s].tabs[t].volume = volume
+            onChange?()
+        }
+        tabVolumeEdits[tabID] = (volume, Date())
+        send(.setTabVolume(bundleID: bundleID, tabID: tabID, volume: volume))
+    }
+
     // MARK: Private
 
     private func send(_ message: RemoteMessage) {
@@ -172,7 +193,14 @@ public final class RemoteAudioEngine: AudioEngine {
             merged.isMuted = mine.isMuted
             return merged
         }
-        sessions = snapshot.apps.map(\.session)
+        tabVolumeEdits = tabVolumeEdits.filter { now.timeIntervalSince($0.value.at) < RemoteSettingsRepository.overrideWindow }
+        sessions = snapshot.apps.map { app in
+            var session = app.session
+            for index in session.tabs.indices {
+                if let edit = tabVolumeEdits[session.tabs[index].id] { session.tabs[index].volume = edit.volume }
+            }
+            return session
+        }
         lastError = snapshot.lastError
         settingsRepository.updateRemote(Dictionary(
             snapshot.apps.map { ($0.session.bundleID, $0.settings) },
@@ -202,6 +230,7 @@ public final class RemoteAudioEngine: AudioEngine {
         lastError = nil
         icons = [:]
         deviceEdits = [:]
+        tabVolumeEdits = [:]
         settingsRepository.clear()
         onChange?()
     }

@@ -18,10 +18,27 @@ struct RemoteMessageTests {
                 lastError: nil
             )),
             .icon(bundleID: "a.b", png: Data([0x89, 0x50, 0x4E, 0x47])),
+            .setTabMuted(bundleID: "com.google.Chrome", tabID: "1-11", muted: true),
+            .setTabVolume(bundleID: "com.google.Chrome", tabID: "1-11", volume: 0.4),
+            .snapshot(RemoteSnapshot(
+                hostName: "Mac",
+                devices: [],
+                apps: [RemoteApp(session: AppAudioSession(
+                    bundleID: "com.google.Chrome", name: "Chrome", processIDs: [2], isPlaying: true,
+                    tabs: [BrowserTab(id: "1-11", title: "Lo-fi", host: "youtube.com", isAudible: true, volume: 0.5)]
+                ), settings: .default)],
+                lastError: nil
+            )),
         ]
         for message in messages {
             #expect(try RemoteMessage.decode(message.encoded()) == message)
         }
+    }
+
+    @Test func decodesSessionsFromMacsWithoutTabs() throws {
+        let json = #"{"bundleID":"a.b","name":"A","processIDs":[1],"isPlaying":true,"isRecording":false}"#
+        let session = try JSONDecoder().decode(AppAudioSession.self, from: Data(json.utf8))
+        #expect(session.tabs.isEmpty)
     }
 
     @Test func pairingCodeHasSixDigits() {
@@ -91,6 +108,18 @@ struct RemoteLoopbackTests {
         // Changes made on the Mac reach the iPad.
         macStore.setMuted(true, forApp: "com.apple.Safari")
         #expect(await waitUntil { clientStore.settings(for: "com.apple.Safari").isMuted })
+
+        // Browser tabs: listed on the iPad, muted from it.
+        #expect(clientStore.apps.first { $0.id == "com.google.Chrome" }?.session.tabs.count == 2)
+        clientStore.setMuted(true, forTab: "1-11", inApp: "com.google.Chrome")
+        #expect(await waitUntil {
+            macEngine.sessions.first { $0.bundleID == "com.google.Chrome" }?.tabs.first { $0.id == "1-11" }?.isMuted == true
+        })
+        clientStore.setVolume(0.35, forTab: "1-12", inApp: "com.google.Chrome")
+        #expect(clientStore.apps.first { $0.id == "com.google.Chrome" }?.session.tabs.first { $0.id == "1-12" }?.volume == 0.35)
+        #expect(await waitUntil {
+            macEngine.sessions.first { $0.bundleID == "com.google.Chrome" }?.tabs.first { $0.id == "1-12" }?.volume == 0.35
+        })
     }
 
     @Test func wrongPairingCodeIsRejected() async throws {

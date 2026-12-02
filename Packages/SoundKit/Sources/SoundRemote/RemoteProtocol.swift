@@ -38,6 +38,8 @@ public enum RemoteMessage: Codable, Hashable, Sendable {
     case setDeviceMuted(uid: String, muted: Bool)
     case setDefaultOutput(uid: String)
     case setAppSettings(bundleID: String, settings: AppAudioSettings)
+    case setTabMuted(bundleID: String, tabID: String, muted: Bool)
+    case setTabVolume(bundleID: String, tabID: String, volume: Float)
 
     // Mac → client
     case snapshot(RemoteSnapshot)

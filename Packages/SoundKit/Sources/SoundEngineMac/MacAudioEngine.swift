@@ -45,7 +45,12 @@ public final class MacAudioEngine: AudioEngine {
     private var lastRunSignature: [AudioObjectID: UInt8] = [:]
     private static let pollInterval = Duration.seconds(1)
 
-    public init() {}
+    /// Browser tabs reported by the SoundTracker extension, attached to browser sessions.
+    private let tabBridge: BrowserTabBridge?
+
+    public init(tabBridge: BrowserTabBridge? = nil) {
+        self.tabBridge = tabBridge
+    }
 
     // MARK: Lifecycle
 
@@ -61,6 +66,14 @@ public final class MacAudioEngine: AudioEngine {
         systemListeners.add(.system, kAudioHardwarePropertyDevices, handler: onDevices)
         systemListeners.add(.system, kAudioHardwarePropertyDefaultOutputDevice, handler: onDevices)
         systemListeners.add(.system, kAudioHardwarePropertyProcessObjectList, handler: onProcesses)
+        if let tabBridge {
+            tabBridge.onChange = { [weak self] in
+                guard let self, isRunning else { return }
+                attachTabs()
+                onChange?()
+            }
+            do { try tabBridge.start() } catch { setError("\(error)") }
+        }
         refreshDevices()
         refreshProcesses()
         reconcileAll()
@@ -87,6 +100,7 @@ public final class MacAudioEngine: AudioEngine {
         systemListeners.removeAll()
         deviceListeners.removeAll()
         processListeners.removeAll()
+        tabBridge?.stop()
         taps.removeAll() // deinit tears down taps → original audio restored
         preferredDefaultUID = nil
     }
@@ -120,6 +134,23 @@ public final class MacAudioEngine: AudioEngine {
     public func apply(_ settings: AppAudioSettings, toApp bundleID: String) {
         desired[bundleID] = settings == .default ? nil : settings
         reconcile(bundleID)
+    }
+
+    // MARK: Browser tabs
+
+    public func setMuted(_ muted: Bool, forTab tabID: String, inApp bundleID: String) {
+        tabBridge?.setMuted(muted, tabID: tabID) // onChange follows through the bridge
+    }
+
+    public func setVolume(_ volume: Float, forTab tabID: String, inApp bundleID: String) {
+        tabBridge?.setVolume(volume, tabID: tabID)
+    }
+
+    private func attachTabs() {
+        let tabs = tabBridge?.tabsByBrowser ?? [:]
+        for index in sessions.indices {
+            sessions[index].tabs = tabs[sessions[index].bundleID] ?? []
+        }
     }
 
     // MARK: Refresh
@@ -219,6 +250,7 @@ public final class MacAudioEngine: AudioEngine {
         }
         // Forget apps that quit.
         seenPlaying.formIntersection(processesByApp.keys)
+        attachTabs()
     }
 
     // MARK: Reconcile

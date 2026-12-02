@@ -75,6 +75,16 @@ public final class SoundStore {
         update(bundleID) { $0 = value }
     }
 
+    // MARK: Browser tab actions
+
+    public func setMuted(_ muted: Bool, forTab tabID: String, inApp bundleID: String) {
+        engine.setMuted(muted, forTab: tabID, inApp: bundleID)
+    }
+
+    public func setVolume(_ volume: Float, forTab tabID: String, inApp bundleID: String) {
+        engine.setVolume(min(max(volume, 0), 1), forTab: tabID, inApp: bundleID)
+    }
+
     // MARK: Private
 
     private func update(_ bundleID: String, _ mutate: (inout AppAudioSettings) -> Void) {

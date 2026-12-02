@@ -41,12 +41,77 @@ public struct AppAudioSession: Identifiable, Hashable, Sendable, Codable {
     public var name: String
     public var processIDs: [Int32]
     public var isPlaying: Bool
+    /// Browser tabs that play (or played) audio. Empty for non-browsers and for
+    /// browsers without the SoundTracker extension.
+    public var tabs: [BrowserTab]
 
-    public init(bundleID: String, name: String, processIDs: [Int32] = [], isPlaying: Bool = false) {
+    public init(
+        bundleID: String,
+        name: String,
+        processIDs: [Int32] = [],
+        isPlaying: Bool = false,
+        tabs: [BrowserTab] = []
+    ) {
         self.bundleID = bundleID
         self.name = name
         self.processIDs = processIDs
         self.isPlaying = isPlaying
+        self.tabs = tabs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case bundleID, name, processIDs, isPlaying, tabs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bundleID = try c.decode(String.self, forKey: .bundleID)
+        name = try c.decode(String.self, forKey: .name)
+        processIDs = try c.decode([Int32].self, forKey: .processIDs)
+        isPlaying = try c.decode(Bool.self, forKey: .isPlaying)
+        // Older Macs don't send tabs.
+        tabs = try c.decodeIfPresent([BrowserTab].self, forKey: .tabs) ?? []
+    }
+}
+
+/// A tab of a Chromium-based browser, reported by the SoundTracker browser extension.
+///
+/// Core Audio can't tell tabs apart (all of a browser's audio leaves through one
+/// audio service process), so tabs are controlled through the browser itself.
+public struct BrowserTab: Identifiable, Hashable, Sendable, Codable {
+    /// Opaque and unique per Mac session (one browser profile = one extension connection).
+    public let id: String
+    public var title: String
+    /// Site shown under the title, e.g. "youtube.com".
+    public var host: String
+    /// The tab is producing sound right now (stays `true` while muted).
+    public var isAudible: Bool
+    public var isMuted: Bool
+    /// Linear, 0...1, applied inside the page on top of the browser's own volume.
+    public var volume: Float
+
+    public init(id: String, title: String, host: String = "", isAudible: Bool = false, isMuted: Bool = false, volume: Float = 1) {
+        self.id = id
+        self.title = title
+        self.host = host
+        self.isAudible = isAudible
+        self.isMuted = isMuted
+        self.volume = volume
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, host, isAudible, isMuted, volume
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        host = try c.decode(String.self, forKey: .host)
+        isAudible = try c.decode(Bool.self, forKey: .isAudible)
+        isMuted = try c.decode(Bool.self, forKey: .isMuted)
+        // Older Macs don't send tab volume.
+        volume = try c.decodeIfPresent(Float.self, forKey: .volume) ?? 1
     }
 }
 

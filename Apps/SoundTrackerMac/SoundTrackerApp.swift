@@ -8,7 +8,9 @@ final class AppModel {
     let remote: RemoteControl
 
     init() {
-        store = SoundStore(engine: MacAudioEngine(), repository: UserDefaultsSettingsRepository())
+        BrowserExtension.install()
+        let engine = MacAudioEngine(tabBridge: BrowserTabBridge())
+        store = SoundStore(engine: engine, repository: UserDefaultsSettingsRepository())
         store.start()
         remote = RemoteControl(store: store)
     }
